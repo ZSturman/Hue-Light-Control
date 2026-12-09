@@ -12,3 +12,16 @@ old/
 !.env.example
 docs/WORKSPACE_RECONCILIATION.*
 docs/portfolio-verification.json
+
+# Generated device labels contain the unit's setup Wi-Fi password.
+.private/
+.wrangler/
+node_modules/
+src/generated/
+build/
+
+# Local editor and macOS files
+*.code-workspace
+__pycache__/
+Icon
+docs/portfolio-assets.json

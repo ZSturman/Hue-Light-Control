@@ -4,13 +4,14 @@ import os
 # Turns .env lines (KEY=value) into C string macros, e.g.
 # WIFI_SSID=Home  ->  -DWIFI_SSID="Home"
 
-REQUIRED_KEYS = ["WIFI_SSID", "WIFI_PASSWORD", "HUE_USERNAME", "HUE_GROUP_ID"]
+REQUIRED_KEYS = ["WIFI_SSID", "HUE_USERNAME", "HUE_GROUP_ID"]
 
 env_file = os.path.join(env["PROJECT_DIR"], ".env")
 
-if not os.path.exists(env_file):
-    print("WARNING: .env file not found (copy .env.example to .env)")
-    print("         Firmware will build but show 'Settings missing'.")
+if env.GetProjectOption("custom_use_env", "yes") == "no":
+    print("Generic setup build: .env is deliberately excluded.")
+elif not os.path.exists(env_file):
+    print("No .env: configure this device with the USB setup page.")
 else:
     loaded = set()
 

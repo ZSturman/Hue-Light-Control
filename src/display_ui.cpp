@@ -5,9 +5,14 @@
 #include <WiFi.h>
 #include <Wire.h>
 #include <esp_system.h>
+#include <qrcode.h>
 
 #include "app_state.h"
 #include "config.h"
+#include "connection_config.h"
+#include "device_identity.h"
+#include "diagnostics.h"
+#include "phone_portal.h"
 #include "hue_network.h"
 
 static Adafruit_SSD1306 display(SCREEN_WIDTH, SCREEN_HEIGHT, &Wire, OLED_RESET);
@@ -58,11 +63,13 @@ enum class Screen : uint8_t {
   KnobTest,
   I2CScan,
   ScreenTest,
+  PhoneSetup,
 };
 
 enum MenuItem : uint8_t {
   // Main menu
   ITEM_STATUS,
+  ITEM_PHONE_SETUP,
   ITEM_TEST_AND_FIX,
   ITEM_MORE,
   ITEM_EXIT,
@@ -82,7 +89,7 @@ enum MenuItem : uint8_t {
   ITEM_BACK,
 };
 
-static const uint8_t MAIN_MENU[] = {ITEM_STATUS, ITEM_TEST_AND_FIX, ITEM_MORE,
+static const uint8_t MAIN_MENU[] = {ITEM_STATUS, ITEM_PHONE_SETUP, ITEM_TEST_AND_FIX, ITEM_MORE,
                                     ITEM_EXIT};
 
 static const uint8_t MORE_MENU[] = {
@@ -417,8 +424,10 @@ static void drawMainFooter(const SharedState &state) {
 
   // Something's wrong: alternate the reason with how to get help.
   if (!isHealthOk(state.health)) {
-    if ((millis() / 2500) % 2 == 0) {
+    if ((millis() / 2500) % 3 == 0) {
       display.print(describeHealth(state.health).message);
+    } else if ((millis() / 2500) % 3 == 1) {
+      display.print(diagnosticCode(state));
     } else {
       display.print("Hold 2s for help");
     }
@@ -458,7 +467,7 @@ static void drawMainScreen() {
   // Room name, truncated so it never runs into the tag.
   char name[22];
   int maxNameChars = (tagX - 4) / 6;
-  strlcpy(name, HUE_GROUP_NAME, min<int>(sizeof(name), maxNameChars + 1));
+  strlcpy(name, connectionConfig.groupName, min<int>(sizeof(name), maxNameChars + 1));
 
   display.setCursor(0, 0);
   display.print(name);
@@ -574,6 +583,10 @@ static void menuLabel(int item, char *out, size_t size) {
   switch (item) {
   case ITEM_STATUS:
     strlcpy(out, "Status & help", size);
+    break;
+
+  case ITEM_PHONE_SETUP:
+    strlcpy(out, "Phone setup & help", size);
     break;
   case ITEM_TEST_AND_FIX:
     strlcpy(out, "Test & fix", size);
@@ -709,7 +722,7 @@ static void drawStatusScreen() {
     break;
 
   case 1:
-    snprintf(line, sizeof(line), "SSID %.16s", WIFI_SSID);
+    snprintf(line, sizeof(line), "SSID %.16s", connectionConfig.ssid);
     drawLine(0, line);
 
     if (state.wifiConnected) {
@@ -735,7 +748,7 @@ static void drawStatusScreen() {
   case 2:
     snprintf(line, sizeof(line), "%s %s",
              state.bridgeIp[0] ? state.bridgeIp : "(no IP)",
-             state.bridgeIpDiscovered ? "found" : ".env");
+             state.bridgeIpDiscovered ? "found" : "saved");
     drawLine(0, line);
 
     snprintf(line, sizeof(line), "HTTP %d  Hue err %d", state.lastHttpCode,
@@ -1025,6 +1038,7 @@ static void showMenu(bool more, int index) {
 static void returnToMenu() { showMenu(inMoreMenu, menuIndex); }
 
 static void goBack() {
+  if (screen == Screen::PhoneSetup) requestPhoneSetupStop();
   if (screen == Screen::Menu) {
     if (inMoreMenu) {
       showMenu(false, mainMenuIndex);
@@ -1115,6 +1129,11 @@ static void activateMenuItem(int item) {
     goToScreen(Screen::Status);
     break;
 
+  case ITEM_PHONE_SETUP:
+    requestPhoneSetup();
+    goToScreen(Screen::PhoneSetup);
+    break;
+
   case ITEM_TEST_AND_FIX:
     // The self-test reconnects Wi-Fi and searches for the bridge
     // on its own when those steps fail.
@@ -1177,7 +1196,7 @@ static void activateMenuItem(int item) {
 static bool networkBusy() {
   SharedState state = snapshotState();
 
-  return state.commandBusy || state.selfTestRunning ||
+  return phonePortalActive() || state.commandBusy || state.selfTestRunning ||
          state.pendingCommand != NetCommand::None;
 }
 
@@ -1237,6 +1256,10 @@ static void handleSettingsPress() {
     subIndex = (subIndex + 1) % SCREEN_TEST_PATTERNS;
     break;
 
+  case Screen::PhoneSetup:
+    subIndex = (subIndex + 1) % 3;
+    break;
+
   case Screen::Main:
     break;
   }
@@ -1271,6 +1294,10 @@ static void handleSettingsTurn(int detents) {
   case Screen::ScreenTest:
     subIndex = (subIndex + detents + SCREEN_TEST_PATTERNS * 4) %
                SCREEN_TEST_PATTERNS;
+    break;
+
+  case Screen::PhoneSetup:
+    subIndex = (subIndex + detents + 12) % 3;
     break;
 
   default:
@@ -1332,7 +1359,69 @@ static void processBackHold() {
 // UPDATE
 // ============================================================
 
+static void drawPhoneSetupScreen() {
+  PhoneSetupStatus status = phoneSetupStatus();
+  String code = diagnosticCode(setupFaultSnapshot());
+  display.clearDisplay();
+  if (subIndex && status.active) {
+    String text = subIndex == 1 ? String(publicHelpUrl()) + "/#setup=" + deviceIdentity.id :
+        (publicHelpPublished() ? String(publicHelpUrl()) : String("http://192.168.4.1")) + "/#help=" + code;
+    static QRCode qr;
+    static uint8_t modules[512];
+    static String previousText;
+    static bool encoded = false;
+    if (text != previousText) {
+      previousText = text; encoded = false;
+      for (int version = 1; version <= 9; version++) {
+        if (qrcode_getBufferSize(version) <= sizeof(modules) &&
+            qrcode_initText(&qr, modules, version, ECC_LOW, text.c_str()) == 0) {
+          encoded = true; break;
+        }
+      }
+    }
+    display.setTextSize(1);
+    if (encoded) {
+      int extent = qr.size + 8; // Required four-module quiet zone, every side.
+      int scale = SCREEN_HEIGHT / extent;
+      int side = extent * scale;
+      int x = (64 - side) / 2, y = (SCREEN_HEIGHT - side) / 2;
+      display.fillRect(x, y, side, side, SSD1306_WHITE);
+      for (int row = 0; row < qr.size; row++)
+        for (int col = 0; col < qr.size; col++)
+          if (qrcode_getModule(&qr, col, row))
+            display.fillRect(x + (col + 4)*scale, y + (row + 4)*scale, scale, scale, SSD1306_BLACK);
+      display.setCursor(67, 5); display.print(subIndex == 1 ? "Setup" : "Help QR");
+      display.setCursor(67, 24); display.print("Printed QR");
+      display.setCursor(67, 34); display.print("also works");
+      display.setCursor(67, 53); display.print("Turn:back");
+    } else {
+      drawTitle("Use printed QR");
+      drawLine(1, code.c_str());
+      drawLine(3, "Turn: network info");
+    }
+  } else {
+    drawTitle("Phone setup & help");
+    drawLine(0, status.active ? status.network : status.timedOut ? "Setup timed out" : "Starting setup Wi-Fi");
+    drawLine(1, "http://192.168.4.1");
+    char password[22];
+    snprintf(password, sizeof(password), "Key %s", deviceIdentity.password);
+    drawLine(2, password);
+    drawLine(3, code.c_str());
+    drawLine(4, "Turn:QR Hold:exit");
+  }
+  display.display();
+}
+
 void uiUpdate() {
+  static bool phoneWasActive = false;
+  PhoneSetupStatus phone = phoneSetupStatus();
+  if (phone.active && !phoneWasActive) {
+    wakeDisplay();
+    lastInputAt = millis();
+    goToScreen(Screen::PhoneSetup);
+  }
+  phoneWasActive = phone.active;
+  if (phone.active) wakeDisplay();
   checkDisplayConnection();
 
   processBackHold();
@@ -1390,6 +1479,9 @@ void uiUpdate() {
     break;
   case Screen::ScreenTest:
     drawScreenTestScreen();
+    break;
+  case Screen::PhoneSetup:
+    drawPhoneSetupScreen();
     break;
   }
 }

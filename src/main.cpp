@@ -22,6 +22,7 @@
 
 #include "app_state.h"
 #include "config.h"
+#include "connection_config.h"
 #include "display_ui.h"
 #include "hue_network.h"
 #include "input.h"
@@ -71,6 +72,9 @@ void setup() {
   initSharedState();
 
   loadSettings();
+
+  loadConnectionConfig();
+
 
   if (lastRestartNote[0] != '\0') {
     Serial.print("Previous restart: ");

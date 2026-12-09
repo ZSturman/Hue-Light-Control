@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>Hue Light Control · Setup & help</title>
+  <meta name="description" content="Set up your physical Hue controller from your phone, or find help with an error code.">
+  <link rel="stylesheet" href="setup.css">
+  <script src="help-code.js" defer></script><script src="onboarding.js" defer></script><script src="vendor/jsQR.js" defer></script><script src="app.js" defer></script>
+</head>
+<body><main>
+  <header><span class="mark" aria-hidden="true">◉</span><span>HUE LIGHT CONTROL</span><span class="badge">Setup &amp; help</span></header>
+  <h1>Setup &amp; help.</h1>
+  <p class="intro">Connect your phone. Choose your lights.</p>
+  <section id="onboarding" class="card" hidden>
+    <h2>Set up your controller.</h2><p id="onboard-device"></p>
+    <form id="setup-code-form"><label for="setup-code">Setup code</label><input id="setup-code" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="20" placeholder="XXXX-XXXX-XXXX" required><p class="hint">Printed on the device or booklet.</p><button type="submit">Continue</button></form>
+    <p id="onboard-error" role="alert" hidden></p>
+    <div id="join-step" hidden><p>Open <strong>Settings → Wi-Fi</strong> and join:</p><p><strong id="join-network"></strong></p><p>Use your setup code as the password. Then return to this page.</p><button id="copy-setup-code" type="button" class="secondary">Copy setup code</button><a class="button" href="http://192.168.4.1/" rel="noreferrer">I’ve joined — Continue</a><details><summary>Need help?</summary><p>Stay on the Hue network even though it has no internet. If setup opens automatically, continue there. If the network is missing, hold the knob two seconds and choose Phone setup &amp; help.</p><p>You can also type http://192.168.4.1 in Safari after joining. No second QR is needed.</p></details></div>
+  </section>
+  <div id="general-help">
+  <section class="card">
+    <h2>Start setup.</h2><ol><li>Plug into wall power.</li><li>Scan the Setup QR and enter its printed code.</li><li>Follow the page to join the controller’s Wi-Fi, then tap Continue.</li><li>Choose your lights and start the controller.</li></ol>
+    <a class="button" href="http://192.168.4.1/" rel="noreferrer">Open controller setup</a>
+    <details><summary>Already configured, or changing Wi-Fi?</summary><p>Hold the knob for two seconds and release. Choose <strong>Phone setup &amp; help</strong>, then scan the Connect QR. Normal lighting networking pauses until you finish or cancel setup. Your current settings remain saved until you choose Save.</p></details>
+    <details><summary>The QR won’t scan</summary><p>Open the phone’s Wi-Fi settings. Join the network and enter the setup password printed on the device/booklet. Then open <strong>http://192.168.4.1</strong>. If the iPhone asks whether to stay on a network without internet, stay connected for setup.</p></details>
+  </section>
+  <section class="card spaced" id="help">
+    <h2>What does the controller say?</h2>
+    <p>Enter the <strong>H1</strong> help code from the OLED, or scan its error QR.</p>
+    <form id="help-form"><label for="help-code">Help code</label><input id="help-code" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="64" placeholder="H1-XXXXX-XXXXX-XXXXX" required><button type="submit">Show troubleshooting</button></form>
+    <p id="help-error" role="alert" hidden></p>
+    <div id="report" hidden aria-live="polite"><h3 id="report-title"></h3><p id="report-advice"></p><dl id="report-details"></dl><p class="hint">This is the snapshot carried by the code. For live diagnostics, open Phone setup &amp; help and connect to the controller’s Wi-Fi.</p></div>
+  </section>
+  <details class="card spaced"><summary>Find your controller’s network</summary>
+    <p>Scan its printed Connect label here, or type its device ID. Your browser can show the connection details; you still confirm joining Wi-Fi in your phone’s settings.</p>
+    <form id="device-form"><label for="device-id">Device ID</label><input id="device-id" maxlength="20" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="10 characters from the label" required><button type="submit">Show connection steps</button><button type="button" class="secondary" id="scan">Scan Connect label</button><button type="button" class="secondary" id="stop-scan" hidden>Stop camera</button></form>
+    <video id="camera" playsinline muted hidden></video><canvas id="scan-canvas" hidden></canvas>
+    <p id="device-error" role="alert" hidden></p><div id="device-result" hidden aria-live="polite"></div>
+    <p class="hint">Camera images and label details stay in this browser. Device IDs identify a label; this site does not locate or remotely control devices.</p>
+  </details>
+  </div>
+  <footer><span>Independent open-source hardware. No accounts, analytics, or diagnostic uploads. Home Wi-Fi credentials and Hue keys stay on the controller.</span></footer>
+  <p class="hint"><a href="usb/">Computer / USB fallback</a> · <a href="https://github.com/ZSturman/Hue-Light-Control">Source &amp; DIY build guide</a></p>
+</main></body></html>

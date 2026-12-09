@@ -25,19 +25,18 @@ static const HealthInfo HEALTH_TABLE[] = {
     {"...", "Starting up", "Starting up."},
     // ConfigMissing
     {"CFG", "Settings missing",
-     "Wi-Fi or Hue values are empty. Fill in .env (see README) and upload "
-     "again."},
+     "Scan Connect QR for phone setup. Hold 2s: Phone setup & help. USB also works."},
     // WifiConnecting
     {"WIFI", "Joining Wi-Fi...",
      "Waiting for the router. If this lasts, check the 2.4GHz network is "
      "on."},
     // WifiNoNetwork
     {"WIFI", "Wi-Fi not found",
-     "Network name not seen. ESP32 is 2.4GHz only. Check WIFI_SSID and "
+     "Network name not seen. ESP32 is 2.4GHz only. Check phone setup and "
      "range."},
     // WifiAuthFailed
     {"WIFI", "Wi-Fi rejected login",
-     "Check WIFI_PASSWORD. Also caused by weak signal or WPA3-only "
+     "Check the Wi-Fi password in phone setup. Also weak signal or WPA3-only "
      "routers."},
     // WifiLost
     {"WIFI", "Wi-Fi dropped",
@@ -51,10 +50,10 @@ static const HealthInfo HEALTH_TABLE[] = {
      "the router."},
     // HueUnauthorized
     {"AUTH", "Hue key rejected",
-     "HUE_USERNAME is not valid on this bridge. Make a new one (README)."},
+     "Open phone setup and pair with the bridge again."},
     // HueGroupMissing
     {"ROOM", "Room not found",
-     "HUE_GROUP_ID does not exist on the bridge. Check the ID (README)."},
+     "The saved group was removed. Choose rooms or lights in phone setup."},
     // HueBusy
     {"BUSY", "Bridge busy",
      "Bridge is rate limiting or overloaded. Slowing down and retrying."},

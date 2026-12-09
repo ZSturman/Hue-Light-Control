@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="light">
+  <title>Hue controller setup</title><link rel="stylesheet" href="setup.css">
+  <script src="protocol.js" defer></script><script src="help-code.js" defer></script><script src="setup.js" defer></script>
+</head>
+<body class="wizard"><main>
+  <header><span class="mark" aria-hidden="true">◉</span><span>HUE LIGHT CONTROL</span><span class="badge" id="connection-badge">USB setup</span></header>
+  <h1>Set up your controller.</h1>
+  <ol class="steps" aria-label="Setup progress"><li aria-current="step">Connect</li><li>Wi-Fi</li><li>Bridge</li><li>Lights</li></ol>
+  <p id="status" class="status" role="status" aria-live="polite" hidden></p><p id="error" role="alert" hidden></p>
+  <section id="connect-panel" class="card">
+    <h2 tabindex="-1">Connect your controller.</h2><p id="connect-instructions">Plug in a USB data cable, then connect below.</p>
+    <button id="connect">Connect USB</button>
+    <details id="connect-details"><summary>Need help?</summary><p id="connect-tip">Use desktop Chrome or Edge and close any serial monitor.</p></details>
+  </section>
+  <section id="wifi-panel" class="card" hidden>
+    <h2 tabindex="-1">Choose your Wi-Fi.</h2><p id="wifi-instructions" class="hint">Use your home’s 2.4 GHz network.</p>
+    <form id="wifi-form">
+      <label for="wifi-choice">Network</label><select id="wifi-choice"><option value="">Searching…</option></select>
+      <div id="manual-network" hidden><label for="ssid">Network name</label><input id="ssid" autocomplete="off" maxlength="32" required></div>
+      <div id="password-fields"><label for="password">Password</label><input id="password" type="password" autocomplete="off" maxlength="64"></div>
+      <p id="saved-password" class="hint" hidden>Using saved password. <button type="button" class="text-button" id="change-password">Change</button></p>
+      <button type="submit" id="wifi-next">Continue</button>
+      <details><summary>More options</summary><button type="button" class="secondary" id="scan-wifi">Refresh networks</button><label class="check"><input id="show-password" type="checkbox"> Show password</label><label id="reuse-label" class="check" hidden><input id="reuse" type="checkbox"> Use saved password</label><p class="hint">For an open network, leave the password blank.</p></details>
+    </form>
+  </section>
+  <section id="bridge-panel" class="card" hidden>
+    <h2 tabindex="-1">Pair your Hue Bridge.</h2><p>Press the round button on your Hue Bridge, then tap Pair.</p>
+    <form id="bridge-form">
+      <div id="bridge-choice-field" hidden><label for="bridge-choice">Bridge</label><select id="bridge-choice"><option value="">Choose a bridge</option></select></div>
+      <button type="submit">Pair bridge</button>
+      <details id="bridge-advanced"><summary>Can’t find your bridge?</summary><label for="bridge-ip">Bridge IP address</label><input id="bridge-ip" inputmode="decimal" autocomplete="off" required placeholder="192.168.1.50"><button type="button" class="secondary" id="rediscover">Search again</button><p class="hint">Find the bridge’s address in the Hue app. Keep it on the same home network.</p></details>
+    </form>
+  </section>
+  <section id="targets-panel" class="card" hidden>
+    <h2 tabindex="-1">Choose your lights.</h2>
+    <form id="targets-form">
+      <fieldset><legend>Rooms &amp; zones</legend><div id="groups" class="choices"></div></fieldset>
+      <p id="selection" class="hint" aria-live="polite">Choose a room or light.</p>
+      <button type="submit" id="save" disabled>Save</button>
+      <details><summary>Individual lights</summary><div id="lights" class="choices"></div></details>
+      <details><summary>More options</summary><label for="name">Screen name</label><input id="name" maxlength="64" value="My lights" required><button type="button" class="secondary" id="reload-targets">Refresh lights</button><p class="hint">Selected lights dim and switch together. A combined selection uses the lights in those rooms today.</p></details>
+    </form>
+  </section>
+  <section id="done-panel" class="card" hidden>
+    <h2 tabindex="-1">Saved.</h2><p id="done-detail"></p><button id="finish" hidden>Start controller</button><p id="done-instructions" hidden></p>
+  </section>
+  <details id="diagnostics-panel" class="device-help" hidden>
+    <summary>Help &amp; device details</summary>
+    <p id="diagnostic-status" role="status">Local diagnostics.</p>
+    <div class="diagnostic-grid"><div><h3>Before setup</h3><p id="fault-message"></p><p id="fault-advice"></p><p id="fault-code" class="hint"></p></div><div><h3>Live details</h3><p id="live-details"></p></div></div>
+    <a id="online-help" hidden rel="noreferrer">Online help for this error</a><p class="hint">Online help needs home Wi-Fi or mobile data. This setup page works offline. No diagnostics are uploaded. Setup ends after ten minutes without an action.</p>
+  </details>
+  <footer><span>Local setup · Your data stays on the device.</span><button id="cancel" class="text-button" hidden>Cancel setup</button></footer>
+</main></body></html>

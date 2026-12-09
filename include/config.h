@@ -7,15 +7,15 @@
 // ============================================================
 
 #define FIRMWARE_NAME "Hue Light Control"
-#define FIRMWARE_VERSION "2.2.0"
+#define FIRMWARE_VERSION "2.4.3"
 #define DEVICE_HOSTNAME "hue-light-control"
 
 // ============================================================
-// SECRETS / IDS (from .env via load_env.py)
+// OPTIONAL COMPILED DEFAULTS (personal .env via load_env.py)
 // ============================================================
 //
-// Empty fallbacks let the firmware still boot and show
-// "Settings missing" on the OLED instead of failing to compile.
+// USB-saved NVS configuration takes priority. Empty defaults boot into an
+// unconfigured state; use the USB setup page. Generic builds skip .env.
 
 #ifndef WIFI_SSID
 #define WIFI_SSID ""

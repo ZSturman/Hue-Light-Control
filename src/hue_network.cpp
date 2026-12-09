@@ -6,6 +6,9 @@
 #include <WiFiClientSecure.h>
 
 #include "config.h"
+#include "connection_config.h"
+#include "device_identity.h"
+#include "setup_serial.h"
 
 // ============================================================
 // LOCAL STATE (network task only)
@@ -16,7 +19,7 @@ static const int HUE_ERR_LOW_MEMORY = -100;
 
 static TaskHandle_t networkTaskHandle = nullptr;
 
-// Bridge IP actually in use (.env, or found by discovery).
+// Bridge IP actually in use (saved/default, or found by discovery).
 static char bridgeIp[16] = "";
 
 struct NetworkContext {
@@ -103,11 +106,10 @@ static bool isValidIp(const char *text) {
 }
 
 static bool configComplete() {
-  return strlen(WIFI_SSID) > 0 && strlen(HUE_USERNAME) > 0 &&
-         strlen(HUE_GROUP_ID) > 0;
+  return connectionConfigComplete(connectionConfig);
 }
 
-static String groupPath() { return String("/groups/") + HUE_GROUP_ID; }
+static String groupPath() { return String("/groups/") + connectionConfig.groupId; }
 
 static String actionPath() { return groupPath() + "/action"; }
 
@@ -311,7 +313,7 @@ static void logRequest(const char *method, const String &url,
                        bool reused) {
   // Log the path without the API key.
   String path = url.substring(url.indexOf('/', 8));
-  path.replace(HUE_USERNAME, "<key>");
+  if (connectionConfig.username[0]) path.replace(connectionConfig.username, "<key>");
 
   Serial.print(method);
   Serial.print(' ');
@@ -398,7 +400,7 @@ static HueResult httpsRequest(const String &url, const char *method,
 
 static HueResult hueRequestAt(const char *ip, const char *method,
                               const String &path, const String &body = "") {
-  String url = String("https://") + ip + "/api/" + HUE_USERNAME + path;
+  String url = String("https://") + ip + "/api/" + connectionConfig.username + path;
 
   return httpsRequest(url, method, body);
 }
@@ -457,7 +459,7 @@ static HueResult hueRequest(const char *method, const String &path,
     closeBridgeConnection();
   }
 
-  String url = String("https://") + bridgeIp + "/api/" + HUE_USERNAME + path;
+  String url = String("https://") + bridgeIp + "/api/" + connectionConfig.username + path;
 
   bool wasOpen = bridgeClient.connected();
 
@@ -742,8 +744,8 @@ static DiscoveryResult discoverBridge(bool userRequested) {
 
     strlcpy(bridgeIp, candidates[i], sizeof(bridgeIp));
 
-    // Only remember it if it differs from .env.
-    bool matchesEnv = strcmp(bridgeIp, HUE_BRIDGE_IP) == 0;
+    // Only cache a discovery if it differs from the configured address.
+    bool matchesEnv = strcmp(bridgeIp, connectionConfig.bridgeIp) == 0;
 
     saveBridgeIpOverride(matchesEnv ? "" : bridgeIp);
 
@@ -830,9 +832,9 @@ static bool connectWiFi(bool hardReset) {
   }
 
   Serial.print("Wi-Fi: connecting to ");
-  Serial.println(WIFI_SSID);
+  Serial.println(connectionConfig.ssid);
 
-  WiFi.begin(WIFI_SSID, WIFI_PASSWORD);
+  WiFi.begin(connectionConfig.ssid, connectionConfig.password);
 
   unsigned long started = millis();
 
@@ -936,23 +938,23 @@ static void runSelfTest() {
 
   setStep(TEST_CONFIG, TestStatus::Running, "");
 
-  if (strlen(WIFI_SSID) == 0) {
-    setStep(TEST_CONFIG, TestStatus::Fail, "No WIFI_SSID");
-  } else if (strlen(HUE_USERNAME) == 0) {
-    setStep(TEST_CONFIG, TestStatus::Fail, "No HUE_USERNAME");
-  } else if (strlen(HUE_GROUP_ID) == 0) {
-    setStep(TEST_CONFIG, TestStatus::Fail, "No HUE_GROUP_ID");
-  } else if (!isValidIp(HUE_BRIDGE_IP)) {
+  if (strlen(connectionConfig.ssid) == 0) {
+    setStep(TEST_CONFIG, TestStatus::Fail, "No Wi-Fi");
+  } else if (strlen(connectionConfig.username) == 0) {
+    setStep(TEST_CONFIG, TestStatus::Fail, "Pair Hue in USB");
+  } else if (strlen(connectionConfig.groupId) == 0) {
+    setStep(TEST_CONFIG, TestStatus::Fail, "Choose lights");
+  } else if (!isValidIp(connectionConfig.bridgeIp)) {
     setStep(TEST_CONFIG, TestStatus::Warn, "Bad bridge IP");
   } else {
-    setStep(TEST_CONFIG, TestStatus::Pass, ".env loaded");
+    setStep(TEST_CONFIG, TestStatus::Pass, "Config loaded");
   }
 
   // ---------- Wi-Fi ----------
 
   setStep(TEST_WIFI, TestStatus::Running, "");
 
-  if (WiFi.status() != WL_CONNECTED && strlen(WIFI_SSID) > 0) {
+  if (WiFi.status() != WL_CONNECTED && strlen(connectionConfig.ssid) > 0) {
     if (connectWiFi(false)) {
       onWiFiConnected();
     }
@@ -1031,7 +1033,7 @@ static void runSelfTest() {
     } else if (health == Health::HueUnauthorized) {
       setStep(TEST_HUE, TestStatus::Fail, "Key rejected");
     } else if (health == Health::HueGroupMissing) {
-      snprintf(detail, sizeof(detail), "Room %s missing", HUE_GROUP_ID);
+      snprintf(detail, sizeof(detail), "Room %s missing", connectionConfig.groupId);
       setStep(TEST_HUE, TestStatus::Fail, detail);
     } else if (result.ok()) {
       char name[24] = "";
@@ -1391,6 +1393,15 @@ static void checkLowMemory(unsigned long now) {
   }
 }
 
+static void discoverForSetup(char candidates[][16], int &count) {
+  discoverViaMdns(candidates, count);
+  if (count == 0 && (!ctx.cloudTried || millis() - ctx.lastCloudDiscovery >= 60000)) {
+    ctx.cloudTried = true;
+    ctx.lastCloudDiscovery = millis();
+    discoverViaCloud(candidates, count);
+  }
+}
+
 static void networkTask(void *parameter) {
   ctx.wifiDownSince = millis();
 
@@ -1409,6 +1420,13 @@ static void networkTask(void *parameter) {
       StateLock lock;
 
       shared.networkStackFree = uxTaskGetStackHighWaterMark(nullptr);
+    }
+
+    // USB provisioning runs only here on core 0. The normal input/render loop
+    // is unchanged. A session pauses lighting until cancel, timeout or reboot.
+    if (pollSetupSerial(closeBridgeConnection, discoverForSetup)) {
+      waitMs(5);
+      continue;
     }
 
     runPendingCommand();
@@ -1544,18 +1562,18 @@ static void networkTask(void *parameter) {
 // ============================================================
 
 void startNetwork() {
-  // Bridge IP: a previously discovered one wins over .env.
+  // Bridge IP: a previously discovered one wins over the configured address.
   if (isValidIp(settings.bridgeIpOverride)) {
     strlcpy(bridgeIp, settings.bridgeIpOverride, sizeof(bridgeIp));
     publishBridgeIp(true);
   } else {
-    strlcpy(bridgeIp, isValidIp(HUE_BRIDGE_IP) ? HUE_BRIDGE_IP : "",
+    strlcpy(bridgeIp, isValidIp(connectionConfig.bridgeIp) ? connectionConfig.bridgeIp : "",
             sizeof(bridgeIp));
     publishBridgeIp(false);
   }
 
-  // Credentials come from .env; don't let the SDK cache stale
-  // ones in flash, and do our own reconnects so the reason for
+  // Credentials come from NVS or the optional .env fallback. Don't let the
+  // SDK cache stale ones in flash; do our own reconnects so the reason for
   // every failure is captured.
   WiFi.persistent(false);
   WiFi.setAutoReconnect(false);
@@ -1566,6 +1584,12 @@ void startNetwork() {
   WiFi.setSleep(false);
 
   heartbeat();
+
+  // Generate first-run identity with the Wi-Fi radio enabled for ESP32 RNG
+  // entropy, before starting the network task or the UI loop.
+  if (!loadDeviceIdentity()) {
+    Serial.println("Device setup identity unavailable; USB recovery required");
+  }
 
   // Arduino loop() runs on core 1. Blocking network work goes
   // on core 0.
