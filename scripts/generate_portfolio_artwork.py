@@ -7,8 +7,9 @@ OUT = Path(__file__).resolve().parents[1] / "docs" / "images"
 OUT.mkdir(parents=True, exist_ok=True)
 INK, MUTED, CYAN, AMBER = "#edf4f7", "#93a9b6", "#56dbe0", "#ffc775"
 
-def text(x, y, value, size=24, color=INK, weight=400, spacing=0):
-    return f'<text x="{x}" y="{y}" fill="{color}" font-size="{size}" font-weight="{weight}" letter-spacing="{spacing}" font-family="Helvetica,Arial,sans-serif">{escape(value)}</text>'
+def text(x, y, value, size=24, color=INK, weight=400, spacing=0, anchor=None):
+    align = f' text-anchor="{anchor}"' if anchor else ""
+    return f'<text x="{x}"{align} y="{y}" fill="{color}" font-size="{size}" font-weight="{weight}" letter-spacing="{spacing}" font-family="Helvetica,Arial,sans-serif">{escape(value)}</text>'
 
 def line(x1, y1, x2, y2, color=CYAN, width=3, dash=""):
     return f'<path d="M{x1} {y1}L{x2} {y2}" fill="none" stroke="{color}" stroke-width="{width}" stroke-linecap="round" stroke-dasharray="{dash}"/>'
@@ -55,7 +56,7 @@ def device(x, y, s=1):
     # Abstract component arrangement; actual pin connections appear in wiring.svg.
     b = line(138,280,138,130,CYAN,3)+line(236,325,393,325,AMBER,3)
     b += oled(10,0,.95)+board(45,230,.9)+knob(386,325,1.12)
-    b += text(18,211,"SSD1306 · 128 × 64",20,MUTED)+text(61,537,"ESP32",21,MUTED)+text(300,464,"ROTARY ENCODER",19,MUTED)
+    b += text(152,211,"SSD1306 · 128 × 64",20,MUTED)+text(61,537,"ESP32",21,MUTED)+text(300,464,"ROTARY ENCODER",19,MUTED)
     return f'<g transform="translate({x} {y}) scale({s})">{b}</g>'
 
 def footer(w,h):
@@ -78,9 +79,9 @@ hero+=footer(2400,1350)
 svg("hero",2400,1350,hero)
 
 thumb=text(72,88,"HARDWARE / FIRMWARE",22,CYAN,500,3)+text(72,245,"Hue Light",81,INK,700)+text(72,339,"Control",81,INK,700)
-thumb+=text(76,430,"Lighting at your fingertips.",27,MUTED)+device(773,167,1.4)
+thumb+=text(76,430,"Lighting at your fingertips.",27,MUTED)+device(840,120,1.08)  # keeps the diagram above the divider and its labels on the canvas
 thumb+=text(76,615,"TURN",24,AMBER,700)+text(76,654,"Brightness",24,MUTED)+text(280,615,"TAP",24,AMBER,700)+text(280,654,"On / off",24,MUTED)
-thumb+=line(76,746,1490,746,"#2c4655",2)+text(76,805,"ESP32 + ROTARY ENCODER + OLED",23,MUTED,400,2)+text(1115,805,"TECHNICAL ILLUSTRATION",14,MUTED,400,1)
+thumb+=line(76,746,1490,746,"#2c4655",2)+text(76,805,"ESP32 + ROTARY ENCODER + OLED",23,MUTED,400,2)+text(1524,805,"TECHNICAL ILLUSTRATION",14,MUTED,400,1,"end")
 svg("thumbnail",1600,900,thumb)
 
 banner=text(88,98,"HARDWARE / EMBEDDED SYSTEMS",22,CYAN,500,3)+text(88,247,"Hue Light Control",96,INK,700)
