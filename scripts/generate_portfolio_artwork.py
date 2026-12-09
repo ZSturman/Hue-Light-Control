@@ -56,7 +56,7 @@ def device(x, y, s=1):
     # Abstract component arrangement; actual pin connections appear in wiring.svg.
     b = line(138,280,138,130,CYAN,3)+line(236,325,393,325,AMBER,3)
     b += oled(10,0,.95)+board(45,230,.9)+knob(386,325,1.12)
-    b += text(152,211,"SSD1306 · 128 × 64",20,MUTED)+text(61,537,"ESP32",21,MUTED)+text(300,464,"ROTARY ENCODER",19,MUTED)
+    b += text(152,211,"SSD1306 · 128 × 64",20,MUTED)+text(139.5,537,"ESP32",21,MUTED,anchor="middle")+text(386,464,"ROTARY ENCODER",19,MUTED,anchor="middle")  # centered under the board and the encoder
     return f'<g transform="translate({x} {y}) scale({s})">{b}</g>'
 
 def footer(w,h):
