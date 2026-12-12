@@ -7,7 +7,7 @@ The completed ESP32 controller is registered as Hue Light Control in Better Work
 - Lifecycle: Complete / Release / Finite; domain: Technology.
 - Types: Device, Firmware, Electronics; medium: hardware.
 - One liner: A physical Philips Hue controller built with an ESP32, rotary encoder, and OLED display.
-- Sources remain local; the project has no Git repository. The Notion project uses `no repo needed`.
+- The [public repository](https://github.com/ZSturman/Hue-Light-Control) contains the firmware, editable illustrations, setup tools and documentation.
 - Notion owns portfolio metadata, asset role relations and public work logs. Better Workspace retains this folder's existing identity.
 - Artwork originals and PNG exports live in `docs/images/`. Assets use Project storage and paths relative to this folder, with uploaded Notion previews.
 
@@ -39,6 +39,6 @@ Firmware compilation passed. The portfolio's affected Python files passed 141 te
 ## Limitations
 
 - One Hue room or zone; a Hue bridge and 2.4 GHz Wi-Fi are required.
-- Credentials are configured at build time; no web provisioning interface or source download is published.
+- The phone and USB setup wizards can store credentials on the controller. The personal build also accepts a private build-time fallback. See the [build guide](BUILD.md).
 - Bridge HTTPS uses the firmware's existing certificate-validation behavior; avoid treating it as authenticated certificate pinning.
 - Real device photographs and a filmed demo can replace or supplement the illustrations later.

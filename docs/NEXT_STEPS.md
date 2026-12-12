@@ -1,3 +1,7 @@
+## Source and firmware verification — December 11, 2026
+
+The generator reproduced all six committed SVGs byte for byte. Five original PNGs used by the portfolio match their source repository files. The [public setup help](https://hue-light-control.pages.dev/) loaded successfully. Both PlatformIO environments compiled and all 22 automated tests passed. Standalone Cppcheck found no warnings or errors in project sources. The broader PlatformIO analysis reported diagnostics in the pinned ArduinoJson dependency. The USB probe found no controller, so rotary encoder, OLED, live Hue Bridge, reconnect and provisioning regression checks still need the device. Follow the [physical checklist](BUILD.md#development-and-validation).
+
 # Repository status — December 9, 2026
 
 The single-QR onboarding work below (firmware 2.4.3, the `setup/` wizard, the public `site/` help page and their tests) had been left uncommitted since November 12. It was committed after re-running `node --test test/*.test.cjs` (22 passed) and `pio run -e esp32dev -e esp32dev-setup` (both succeeded; 16.7% RAM, 85.8% flash). Before committing, the changed files were checked against the local `.env` values (none present), and the physical unit's device ID was replaced with `<device-id>` in these notes and the tests. No new hardware test was run for this commit; the iPhone check of the guided Wi-Fi handoff below is still open. Local editor files (`*.code-workspace`, `__pycache__/`, macOS `Icon` files) and the generated `docs/portfolio-assets.json` record are now ignored.
