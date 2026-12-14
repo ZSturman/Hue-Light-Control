@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Install Hue Light Control firmware</title>
+<meta name="description" content="Flash the free Hue Light Control firmware to an ESP32 from your browser, then set it up from your phone.">
+<script type="module" src="https://unpkg.com/esp-web-tools@10.5.2/dist/web/install-button.js?module"></script>
+<style>
+  :root { --bg:#f7f7f4; --fg:#1b1d1f; --muted:#5b6066; --card:#ffffff; --line:#e0e0da; --accent:#2f5fd0; --accent-fg:#fff; --warn:#8a5a00; }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg:#121416; --fg:#e9eaeb; --muted:#a3a8ad; --card:#1b1e21; --line:#2c3035; --accent:#7aa2ff; --accent-fg:#0d1117; --warn:#f2c46d; }
+  }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--fg); font:16px/1.6 system-ui,-apple-system,"Segoe UI",sans-serif; }
+  main { max-width:760px; margin:0 auto; padding:40px 16px 64px; }
+  h1 { font-size:clamp(1.7rem,4vw,2.3rem); line-height:1.2; margin:0 0 8px; }
+  h2 { font-size:1.15rem; margin:32px 0 8px; }
+  p.lede { color:var(--muted); margin:0 0 24px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:20px; }
+  .install { display:flex; flex-wrap:wrap; gap:16px; align-items:center; }
+  esp-web-install-button button[slot="activate"], .btn { appearance:none; border:0; border-radius:8px; padding:12px 18px; font:600 1rem system-ui,sans-serif; background:var(--accent); color:var(--accent-fg); cursor:pointer; text-decoration:none; display:inline-block; }
+  .meta { color:var(--muted); font-size:.92rem; }
+  .warn { color:var(--warn); }
+  ol, ul { padding-left:1.3rem; } li { margin:4px 0; }
+  table { border-collapse:collapse; width:100%; font-size:.95rem; }
+  th, td { text-align:left; border-bottom:1px solid var(--line); padding:6px 8px; }
+  img { max-width:100%; height:auto; border-radius:8px; border:1px solid var(--line); }
+  a { color:var(--accent); }
+  footer { margin-top:40px; color:var(--muted); font-size:.9rem; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Install Hue Light Control</h1>
+  <p class="lede">Free, open-source firmware that turns an ESP32, a rotary encoder and a small OLED into a physical dimmer for a Philips Hue room or zone. Flash it from this page, then finish setup from your phone.</p>
+
+  <div class="card">
+    <div class="install">
+      <esp-web-install-button manifest="manifest.json">
+        <button slot="activate">Install firmware</button>
+        <span slot="unsupported" class="warn">Your browser can't flash devices. Use desktop Chrome or Edge (Web Serial), or build with PlatformIO from the <a href="https://github.com/ZSturman/Hue-Light-Control">source</a>.</span>
+        <span slot="not-allowed" class="warn">Flashing needs a secure (HTTPS) page.</span>
+      </esp-web-install-button>
+      <span class="meta">Firmware <strong id="fw-version">—</strong> · generic setup build · ESP32 (4 MB)</span>
+    </div>
+    <p class="meta">Connect the ESP32 by USB, press <em>Install firmware</em> and choose its serial port. Installing erases the board. The image contains no Wi-Fi, Hue or personal settings.</p>
+  </div>
+
+  <h2>What you need</h2>
+  <ul>
+    <li>An ESP32 dev board (ESP32-WROOM, 4 MB flash) and a USB data cable</li>
+    <li>A rotary encoder with push button (KY-040 style)</li>
+    <li>An SSD1306 128×64 I²C OLED</li>
+    <li>A Philips Hue Bridge on the same 2.4 GHz Wi-Fi network</li>
+  </ul>
+
+  <h2>Wiring</h2>
+  <table>
+    <thead><tr><th>Part</th><th>ESP32 pin</th></tr></thead>
+    <tbody>
+      <tr><td>OLED SDA</td><td>GPIO 23</td></tr>
+      <tr><td>OLED SCL</td><td>GPIO 18</td></tr>
+      <tr><td>OLED VCC / GND</td><td>3V3 / GND</td></tr>
+      <tr><td>Encoder button (SW)</td><td>GPIO 19</td></tr>
+      <tr><td>Encoder CLK (A)</td><td>GPIO 21</td></tr>
+      <tr><td>Encoder DT (B)</td><td>GPIO 22</td></tr>
+      <tr><td>Encoder + / GND</td><td>3V3 / GND</td></tr>
+    </tbody>
+  </table>
+  <p><img src="wiring.png" width="1600" height="1230" alt="Wiring diagram: OLED on GPIO 23 and 18, encoder on GPIO 19, 21 and 22, both powered from 3V3" loading="lazy"></p>
+  <p class="meta">This is a technical illustration of the wiring, not a photo of a finished unit.</p>
+
+  <h2>After flashing</h2>
+  <ol>
+    <li>The OLED shows a setup Wi-Fi network and a password unique to this board.</li>
+    <li>Join that network from your phone and open <strong>http://192.168.4.1</strong>.</li>
+    <li>Choose your home Wi-Fi, press the Hue Bridge link button when asked, and pick a room.</li>
+    <li>The OLED shows <strong>OK</strong>. Turn the knob to dim; press to toggle.</li>
+  </ol>
+  <p>Error code on the screen? Decode it on the <a href="https://hue-light-control.pages.dev/">setup and help site</a>.</p>
+
+  <h2>Build it yourself</h2>
+  <p><a href="https://github.com/ZSturman/Hue-Light-Control">Source code, build guide and troubleshooting</a> · <a href="https://github.com/ZSturman/Hue-Light-Control/releases">Firmware releases</a> · <a href="https://github.com/ZSturman/Hue-Light-Control/blob/main/docs/THIRD_PARTY.md">Third-party licenses</a></p>
+
+  <footer>Not affiliated with or endorsed by Signify or Philips Hue. Flashing uses <a href="https://esphome.github.io/esp-web-tools/">ESP Web Tools</a> (Apache-2.0) and runs entirely in your browser.</footer>
+</main>
+<script>
+  fetch('manifest.json').then(r => r.json()).then(m => { document.getElementById('fw-version').textContent = m.version; }).catch(() => {});
+</script>
+</body>
+</html>

@@ -4,6 +4,8 @@ A physical Philips Hue controller built with an ESP32, rotary encoder, and OLED 
 
 **Status: Working hardware prototype · Phone and USB setup · ESP32 / PlatformIO**
 
+**[Install the firmware from your browser](https://zsturman.github.io/Hue-Light-Control/)** (desktop Chrome or Edge) · [Setup and error-code help](https://hue-light-control.pages.dev/) · [Firmware releases](https://github.com/ZSturman/Hue-Light-Control/releases)
+
 ![Hue Light Control technical illustration](docs/images/hero.png)
 
 *Technical illustration of the documented components; the screen and component arrangement are illustrative.*

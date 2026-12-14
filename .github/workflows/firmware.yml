@@ -1,0 +1,74 @@
+# Builds the generic setup firmware (never reads .env — it is not in the repository)
+# and publishes the browser installer to GitHub Pages. Free on public repositories.
+# Tag fw-vX.Y.Z to also attach the image to a GitHub Release.
+name: Firmware installer
+on:
+  push:
+    branches: [main]
+    paths: ["src/**", "include/**", "lib/**", "platformio.ini", "installer/**", "scripts/embed_setup.py", "site/hosting.json", ".github/workflows/firmware.yml"]
+    tags: ["fw-v*"]
+  workflow_dispatch:
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+concurrency:
+  group: firmware
+  cancel-in-progress: true
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/cache@v4
+        with:
+          path: ~/.platformio
+          key: pio-${{ hashFiles('platformio.ini') }}
+      - run: pip install platformio==6.2.0
+      - run: test ! -f .env
+      - run: pio run -e esp32dev-setup
+      - name: Merge flashable image and write manifest
+        run: |
+          set -euo pipefail
+          VERSION=$(sed -n 's/.*FIRMWARE_VERSION "\(.*\)".*/\1/p' include/*.h | head -1)
+          P=.pio/build/esp32dev-setup
+          mkdir -p _site/firmware
+          cp installer/* _site/
+          BIN="hue-light-control-$VERSION-esp32.bin"
+          python ~/.platformio/packages/tool-esptoolpy/esptool.py --chip esp32 merge_bin -o "_site/firmware/$BIN" \
+            --flash_mode dio --flash_freq 40m --flash_size 4MB \
+            0x1000 $P/bootloader.bin 0x8000 $P/partitions.bin \
+            0xe000 ~/.platformio/packages/framework-arduinoespressif32/tools/partitions/boot_app0.bin \
+            0x10000 $P/firmware.bin
+          cat > _site/manifest.json <<JSON
+          {"name": "Hue Light Control", "version": "$VERSION", "new_install_prompt_erase": true,
+           "builds": [{"chipFamily": "ESP32", "parts": [{"path": "firmware/$BIN", "offset": 0}]}]}
+          JSON
+          (cd _site/firmware && sha256sum "$BIN" > "$BIN.sha256")
+          echo "BIN=_site/firmware/$BIN" >> "$GITHUB_ENV"
+      - if: startsWith(github.ref, 'refs/tags/fw-v')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1 || gh release create "$GITHUB_REF_NAME" --verify-tag \
+            --title "Hue Light Control firmware ${GITHUB_REF_NAME#fw-v}" \
+            --notes "Generic setup firmware for ESP32 (no personal settings). Flash from https://zsturman.github.io/Hue-Light-Control/ or with esptool at offset 0x0."
+          gh release upload "$GITHUB_REF_NAME" "$BIN" "$BIN.sha256" --clobber
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+          retention-days: 1
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
