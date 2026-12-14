@@ -13,7 +13,7 @@ permissions:
   pages: write
   id-token: write
 concurrency:
-  group: firmware
+  group: firmware-${{ github.ref }}
   cancel-in-progress: true
 jobs:
   build:
@@ -64,6 +64,7 @@ jobs:
           retention-days: 1
   deploy:
     needs: build
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     environment:
