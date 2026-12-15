@@ -153,9 +153,7 @@ Published [Hue-Light-Control](https://github.com/ZSturman/Hue-Light-Control), so
 
 Only firmware, environment template, setup instructions and technical illustrations were published. Local credential values were checked against the staged source and excluded; `.env`, generated `.pio`, old firmware and private workspace reconciliation records were excluded. Firmware was not changed and no hardware build/test was repeated.
 
-<!-- WORKSPACE-RECONCILIATION:2026-10-10 -->
 
-Reconciliation 2026-10-10: [current details and actual task links](<WORKSPACE_RECONCILIATION.md>). Historical audit instructions below retain their dates; the linked current records govern next work.
 
 ## Current state
 
