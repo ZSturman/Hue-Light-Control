@@ -12,7 +12,7 @@ A physical Philips Hue controller built with an ESP32, rotary encoder, and OLED 
 
 A physical dimmer for your choice of Philips Hue rooms, zones, or individual lights, built from an ESP32, a rotary encoder with a push button, and a 128×64 SSD1306 OLED. Lighting commands travel directly to your Hue bridge over the local network. Bridge discovery uses mDNS first and can fall back to Philips' internet discovery service.
 
-[Source and setup](https://github.com/ZSturman/Hue-Light-Control) · [Portfolio](https://zacharysturman.com/projects/hue-light-control) · [Project in Notion](https://app.notion.com/p/3f5aec944d3c811699d5c9752bb4af87) · [Portfolio assets and validation](docs/PORTFOLIO.md)
+[Source and setup](https://github.com/ZSturman/Hue-Light-Control) · [Portfolio](https://zacharysturman.com/projects/hue-light-control) · [Portfolio assets and validation](docs/PORTFOLIO.md)
 
 ## Why it exists
 
